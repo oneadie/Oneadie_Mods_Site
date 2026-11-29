@@ -75,6 +75,16 @@ on conflict (id) do nothing;
 alter table public.mods enable row level security;
 alter table public.site_stats enable row level security;
 
+-- Explicit table privileges (prevents "permission denied for table mods" on strict DBs)
+grant usage on schema public to anon, authenticated;
+
+grant select on public.mods to anon, authenticated;
+grant insert, update, delete on public.mods to authenticated;
+revoke insert, update, delete on public.mods from anon;
+
+grant select on public.site_stats to anon, authenticated;
+revoke insert, update, delete on public.site_stats from anon, authenticated;
+
 -- Clean up existing policies if re-running script
 drop policy if exists "Public can view published mods, admin sees all" on public.mods;
 drop policy if exists "Authenticated admin can insert mods" on public.mods;
@@ -114,8 +124,6 @@ create policy "Anyone can read site stats"
   on public.site_stats
   for select
   using (true);
-
-revoke insert, update, delete on public.site_stats from anon, authenticated;
 
 -- ============================================================================
 -- 5. Secure SECURITY DEFINER RPC Functions for Counters

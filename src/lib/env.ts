@@ -18,7 +18,11 @@ export function getSupabaseConfig(): {
   configured: boolean;
 } {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+  const anonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY?.trim() ||
+    "";
   const configured =
     isValidHttpUrl(url) &&
     anonKey.length > 20 &&
@@ -31,11 +35,27 @@ export function isSupabaseConfigured(): boolean {
   return getSupabaseConfig().configured;
 }
 
+function resolveSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return explicit;
+
+  const vercelProd =
+    process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProd) return `https://${vercelProd}`;
+
+  const vercelUrl =
+    process.env.NEXT_PUBLIC_VERCEL_URL?.trim() ||
+    process.env.VERCEL_URL?.trim();
+  if (vercelUrl) return `https://${vercelUrl}`;
+
+  return "http://localhost:3000";
+}
+
 export const SITE_CONFIG = {
   brand: "ONEADIE MODS",
   tagline: "Official Custom Mods Featured in YouTube Shorts & Videos",
-  siteUrl:
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://oneadiemods.vercel.app",
+  siteUrl: resolveSiteUrl(),
   youtubeUrl:
     process.env.NEXT_PUBLIC_YOUTUBE_URL?.trim() || "https://www.youtube.com/@ONEADIE",
 };

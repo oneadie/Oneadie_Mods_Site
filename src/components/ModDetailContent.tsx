@@ -15,14 +15,8 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { SITE_CONFIG } from "@/lib/env";
+import { isAnimatedOrVectorUrl, isSafeHttpUrl, parseYouTubeEmbedUrl, formatExactNumber } from "@/lib/utils";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
-import {
-  formatExactNumber,
-  isAnimatedOrVectorUrl,
-  isSafeHttpUrl,
-  parseYouTubeEmbedUrl,
-} from "@/lib/utils";
 import type { ModItem } from "@/types/mod";
 
 interface ModDetailContentProps {
@@ -81,7 +75,8 @@ export function ModDetailContent({
 
   async function handleCopyShareLink() {
     try {
-      const shareUrl = `${SITE_CONFIG.siteUrl.replace(/\/+$/, "")}/mods/${mod.slug}`;
+      const origin = window.location.origin.replace(/\/+$/, "");
+      const shareUrl = `${origin}/mods/${mod.slug}`;
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
       window.setTimeout(() => setCopiedLink(false), 2000);
