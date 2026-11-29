@@ -58,4 +58,6 @@ export const SITE_CONFIG = {
   siteUrl: resolveSiteUrl(),
   youtubeUrl:
     process.env.NEXT_PUBLIC_YOUTUBE_URL?.trim() || "https://www.youtube.com/@ONEADIE",
+  adsEmail:
+    process.env.NEXT_PUBLIC_ADS_EMAIL?.trim() || "oneadie.ads@gmail.com",
 };
