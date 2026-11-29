@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DiscordIcon, YouTubeIcon } from "@/components/icons/BrandIcons";
+import { YouTubeIcon } from "@/components/icons/BrandIcons";
 import { SITE_CONFIG } from "@/lib/env";
 
 export function Navbar() {
@@ -27,7 +27,7 @@ export function Navbar() {
         </Link>
 
         <nav
-          aria-label="Community links"
+          aria-label="Channel links"
           className="flex items-center gap-2 sm:gap-3"
         >
           <a
@@ -38,15 +38,6 @@ export function Navbar() {
           >
             <YouTubeIcon className="h-4 w-4 text-red-500" />
             <span>YouTube</span>
-          </a>
-          <a
-            href={SITE_CONFIG.discordUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 text-xs font-medium text-violet-200 transition hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white sm:text-sm"
-          >
-            <DiscordIcon className="h-4 w-4 text-[#A78BFA]" />
-            <span>Discord</span>
           </a>
         </nav>
       </div>

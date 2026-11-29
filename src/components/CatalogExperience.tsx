@@ -9,13 +9,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  ArrowDown,
   Check,
   ChevronDown,
   Search,
   Sparkles,
   X,
 } from "lucide-react";
-import { DiscordIcon, YouTubeIcon } from "@/components/icons/BrandIcons";
+import { YouTubeIcon } from "@/components/icons/BrandIcons";
 import { LiveStatsBar } from "@/components/LiveStatsBar";
 import { ModCard } from "@/components/ModCard";
 import { ModDetailModal } from "@/components/ModDetailModal";
@@ -262,13 +263,11 @@ export function CatalogExperience({
               <span>Watch on YouTube</span>
             </a>
             <a
-              href={SITE_CONFIG.discordUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-violet-400/35 bg-violet-500/15 px-6 text-sm font-semibold text-white backdrop-blur-md transition hover:border-violet-400/70 hover:bg-violet-500/25 active:scale-[0.99]"
+              href="#catalog"
+              className="inline-flex h-12 items-center gap-2.5 rounded-xl border border-cyan-400/35 bg-cyan-400/10 px-6 text-sm font-semibold text-white backdrop-blur-md transition hover:border-cyan-400/70 hover:bg-cyan-400/20 active:scale-[0.99]"
             >
-              <DiscordIcon className="h-4 w-4 text-[#A78BFA]" />
-              <span>Join Discord</span>
+              <span>Browse Mods</span>
+              <ArrowDown className="h-4 w-4 text-[#00F0FF]" />
             </a>
           </div>
 

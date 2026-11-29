@@ -22,14 +22,6 @@ export function Footer() {
           >
             YouTube
           </a>
-          <a
-            href={SITE_CONFIG.discordUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="transition hover:text-white"
-          >
-            Discord
-          </a>
         </div>
       </div>
     </footer>

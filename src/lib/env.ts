@@ -38,6 +38,4 @@ export const SITE_CONFIG = {
     process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://oneadiemods.vercel.app",
   youtubeUrl:
     process.env.NEXT_PUBLIC_YOUTUBE_URL?.trim() || "https://www.youtube.com/@ONEADIE",
-  discordUrl:
-    process.env.NEXT_PUBLIC_DISCORD_URL?.trim() || "https://discord.gg/oneadie",
 };
