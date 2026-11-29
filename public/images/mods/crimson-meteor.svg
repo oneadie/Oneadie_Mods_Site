@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="meteorTrail" x1="650" y1="40" x2="290" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0"/>
+      <stop offset="60%" stop-color="#7C3AED" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="impactGlow" cx="38%" cy="62%" r="45%">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#00F0FF" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#07080D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="#07080D"/>
+  <circle cx="300" cy="275" r="220" fill="url(#impactGlow)"/>
+  <path d="M680 30L300 265" stroke="url(#meteorTrail)" stroke-width="54" stroke-linecap="round" opacity="0.4"/>
+  <path d="M645 55L305 265" stroke="url(#meteorTrail)" stroke-width="18" stroke-linecap="round"/>
+  <!-- Voxel Meteor Core -->
+  <g transform="translate(245 205)">
+    <polygon points="55,0 110,28 55,56 0,28" fill="#1F1342" stroke="#00F0FF" stroke-width="2.5"/>
+    <polygon points="0,28 55,56 55,112 0,84" fill="#120B2B" stroke="#7C3AED" stroke-width="2.5"/>
+    <polygon points="110,28 55,56 55,112 110,84" fill="#1A1038" stroke="#00F0FF" stroke-width="2.5"/>
+  </g>
+  <!-- Shockwave Rings -->
+  <ellipse cx="300" cy="330" rx="190" ry="38" stroke="#00F0FF" stroke-width="2.5" stroke-opacity="0.65"/>
+  <ellipse cx="300" cy="330" rx="265" ry="52" stroke="#7C3AED" stroke-width="2" stroke-opacity="0.45" stroke-dasharray="14 8"/>
+  <!-- Secondary Meteors -->
+  <rect x="490" y="95" width="22" height="22" rx="3" fill="#00F0FF" fill-opacity="0.85"/>
+  <rect x="550" y="185" width="16" height="16" rx="2" fill="#7C3AED" fill-opacity="0.85"/>
+  <rect x="145" y="135" width="18" height="18" rx="2" fill="#00F0FF" fill-opacity="0.6"/>
+  <text x="40" y="408" fill="#E2E8F0" font-family="monospace" font-size="16" letter-spacing="3" opacity="0.75">ONEADIE // 100_METEORS_CHALLENGE</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <radialGradient id="wardenGlow" cx="50%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.8"/>
+      <stop offset="45%" stop-color="#7C3AED" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#07080D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bgCyber" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#07080D"/>
+      <stop offset="50%" stop-color="#0B1324"/>
+      <stop offset="100%" stop-color="#090714"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bgCyber)"/>
+  <circle cx="400" cy="215" r="210" fill="url(#wardenGlow)"/>
+  <circle cx="400" cy="220" r="95" stroke="#00F0FF" stroke-width="2" stroke-opacity="0.45" stroke-dasharray="10 8"/>
+  <circle cx="400" cy="220" r="145" stroke="#7C3AED" stroke-width="2" stroke-opacity="0.4" stroke-dasharray="16 10"/>
+  <g transform="translate(285 95)">
+    <polygon points="0,35 38,0 52,55 18,75" fill="#101A30" stroke="#00F0FF" stroke-width="2.5"/>
+    <polygon points="230,35 192,0 178,55 212,75" fill="#101A30" stroke="#00F0FF" stroke-width="2.5"/>
+    <rect x="42" y="32" width="146" height="140" rx="10" fill="#0B1222" stroke="#7C3AED" stroke-width="3"/>
+    <rect x="62" y="72" width="106" height="28" rx="4" fill="#07080D" stroke="#00F0FF" stroke-width="2"/>
+    <rect x="74" y="80" width="32" height="12" rx="2" fill="#00F0FF"/>
+    <rect x="124" y="80" width="32" height="12" rx="2" fill="#00F0FF"/>
+    <rect x="68" y="185" width="94" height="58" rx="8" fill="#09101F" stroke="#00F0FF" stroke-width="2"/>
+    <circle cx="115" cy="214" r="16" fill="#00F0FF" fill-opacity="0.25" stroke="#00F0FF" stroke-width="2.5"/>
+    <circle cx="115" cy="214" r="7" fill="#00F0FF"/>
+  </g>
+  <text x="40" y="408" fill="#E2E8F0" font-family="monospace" font-size="16" letter-spacing="3" opacity="0.75">ONEADIE // CYBER_WARDEN_PROTOCOL</text>
+</svg>

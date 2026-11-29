@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="ribbon1" x1="80" y1="300" x2="720" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#00F0FF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#7C3AED" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="ribbon2" x1="80" y1="340" x2="720" y2="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.1"/>
+      <stop offset="55%" stop-color="#7C3AED" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#00F0FF" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="#07080D"/>
+  <g opacity="0.12" stroke="#7C3AED" stroke-width="1">
+    <path d="M0 90H800M0 180H800M0 270H800M0 360H800"/>
+    <path d="M160 0V450M320 0V450M480 0V450M640 0V450"/>
+  </g>
+  <path d="M70 315C190 295 250 185 385 185C520 185 570 110 730 120" stroke="url(#ribbon1)" stroke-width="14" stroke-linecap="round"/>
+  <path d="M70 350C215 340 280 235 420 235C560 235 615 160 730 170" stroke="url(#ribbon2)" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="535" cy="148" r="46" stroke="#00F0FF" stroke-width="3" stroke-opacity="0.85"/>
+  <circle cx="535" cy="148" r="24" fill="#00F0FF" fill-opacity="0.2" stroke="#7C3AED" stroke-width="2.5"/>
+  <polygon points="525,134 558,148 525,162 533,148" fill="#00F0FF"/>
+  <text x="40" y="408" fill="#E2E8F0" font-family="monospace" font-size="16" letter-spacing="3" opacity="0.75">ONEADIE // KINETIC_CYBER_TRAILS</text>
+</svg>
