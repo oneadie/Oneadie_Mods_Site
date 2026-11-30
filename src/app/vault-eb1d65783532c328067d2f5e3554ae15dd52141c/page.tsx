@@ -62,7 +62,6 @@ async function VaultAdminSessionGate() {
     );
   }
 
-  // Flip any due scheduled mods on admin load too
   try {
     await supabase.rpc("sync_scheduled_mods");
   } catch {

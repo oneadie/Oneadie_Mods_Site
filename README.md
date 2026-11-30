@@ -28,5 +28,5 @@ Official custom Fabric Minecraft mods catalog built for the **ONEADIE** YouTube 
 
 ## Hidden Vault Admin
 
-- Route: `/vault-admin` (disallowed in `robots.txt` and tagged `noindex, nofollow`).
-- Authentication: Email + Password only (no public registration).
+- Protected by an unindexed random route path (not listed in `robots.txt` or `sitemap.xml`).
+- Authentication: Email + Password only (no public registration) with server-side rate limiting (5 failed attempts -> 10-minute cooldown).

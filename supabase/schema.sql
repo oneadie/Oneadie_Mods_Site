@@ -361,3 +361,129 @@ create policy "Authenticated admin can delete mod-assets"
     bucket_id = 'mod-assets'
     and (select auth.role()) = 'authenticated'
   );
+
+-- ============================================================================
+-- 8. Admin Login Rate Limiting (5 failed attempts -> 10-minute IP lockout)
+-- ============================================================================
+
+create table if not exists public.admin_login_attempts (
+  ip_hash text primary key,
+  attempts integer not null default 0,
+  first_attempt_at timestamptz not null default now(),
+  locked_until timestamptz
+);
+
+alter table public.admin_login_attempts enable row level security;
+revoke all on public.admin_login_attempts from public, anon, authenticated;
+
+create or replace function public.get_admin_login_status(p_ip_hash text)
+returns table (is_locked boolean, retry_after_seconds integer, attempts integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.admin_login_attempts%rowtype;
+begin
+  select * into v_row
+  from public.admin_login_attempts
+  where ip_hash = p_ip_hash;
+
+  if not found then
+    return query select false, 0, 0;
+    return;
+  end if;
+
+  if v_row.locked_until is not null and v_row.locked_until > now() then
+    return query select
+      true,
+      greatest(1, ceil(extract(epoch from (v_row.locked_until - now())))::integer),
+      v_row.attempts;
+    return;
+  end if;
+
+  -- Clean up expired lockouts or stale 10-minute attempt windows
+  if (v_row.locked_until is not null and v_row.locked_until <= now())
+     or v_row.first_attempt_at < now() - interval '10 minutes' then
+    delete from public.admin_login_attempts where ip_hash = p_ip_hash;
+    return query select false, 0, 0;
+    return;
+  end if;
+
+  return query select false, 0, v_row.attempts;
+end;
+$$;
+
+create or replace function public.record_admin_login_failure(p_ip_hash text)
+returns table (is_locked boolean, retry_after_seconds integer, remaining_attempts integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row public.admin_login_attempts%rowtype;
+  v_attempts integer;
+  v_locked_until timestamptz;
+begin
+  select * into v_row
+  from public.admin_login_attempts
+  where ip_hash = p_ip_hash;
+
+  if not found
+     or (v_row.locked_until is not null and v_row.locked_until <= now())
+     or v_row.first_attempt_at < now() - interval '10 minutes' then
+    v_attempts := 1;
+    v_locked_until := null;
+    insert into public.admin_login_attempts (ip_hash, attempts, first_attempt_at, locked_until)
+    values (p_ip_hash, v_attempts, now(), null)
+    on conflict (ip_hash) do update
+      set attempts = 1,
+          first_attempt_at = now(),
+          locked_until = null;
+  else
+    if v_row.locked_until is not null and v_row.locked_until > now() then
+      return query select
+        true,
+        greatest(1, ceil(extract(epoch from (v_row.locked_until - now())))::integer),
+        0;
+      return;
+    end if;
+
+    v_attempts := v_row.attempts + 1;
+    if v_attempts >= 5 then
+      v_locked_until := now() + interval '10 minutes';
+    else
+      v_locked_until := null;
+    end if;
+
+    update public.admin_login_attempts
+    set attempts = v_attempts,
+        locked_until = v_locked_until
+    where ip_hash = p_ip_hash;
+  end if;
+
+  if v_locked_until is not null then
+    return query select true, 600, 0;
+  else
+    return query select false, 0, greatest(0, 5 - v_attempts);
+  end if;
+end;
+$$;
+
+create or replace function public.clear_admin_login_attempts(p_ip_hash text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  delete from public.admin_login_attempts where ip_hash = p_ip_hash;
+$$;
+
+revoke all on function public.get_admin_login_status(text) from public;
+grant execute on function public.get_admin_login_status(text) to anon, authenticated;
+
+revoke all on function public.record_admin_login_failure(text) from public;
+grant execute on function public.record_admin_login_failure(text) to anon, authenticated;
+
+revoke all on function public.clear_admin_login_attempts(text) from public;
+grant execute on function public.clear_admin_login_attempts(text) to anon, authenticated;

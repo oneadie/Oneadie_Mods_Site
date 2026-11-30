@@ -40,5 +40,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/vault-admin/:path*", "/api/admin/:path*"],
+  matcher: [
+    "/vault-eb1d65783532c328067d2f5e3554ae15dd52141c/:path*",
+    "/api/admin/:path*",
+  ],
 };
