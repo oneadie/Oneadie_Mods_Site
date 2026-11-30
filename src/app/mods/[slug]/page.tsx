@@ -24,18 +24,19 @@ export async function generateMetadata({
     return { title: "Mod Not Found" };
   }
 
-  const { mod } = await getModBySlug(slug);
-  if (!mod) {
+  const { mod, upcomingMod } = await getModBySlug(slug);
+  const item = mod ?? upcomingMod;
+  if (!item) {
     return { title: "Mod Not Found" };
   }
 
   return {
-    title: mod.title,
-    description: mod.short_description,
+    title: item.title,
+    description: item.short_description,
     openGraph: {
-      title: `${mod.title} — ONEADIE MODS`,
-      description: mod.short_description,
-      images: mod.preview_url ? [mod.preview_url] : undefined,
+      title: `${item.title} — ONEADIE MODS`,
+      description: item.short_description,
+      images: item.preview_url ? [item.preview_url] : undefined,
     },
   };
 }
@@ -46,12 +47,17 @@ async function ModPageBody({ params }: { params: Promise<{ slug: string }> }) {
     notFound();
   }
 
-  const { mod } = await getModBySlug(slug);
-  if (!mod) {
+  const { mod, upcomingMod } = await getModBySlug(slug);
+  if (!mod && !upcomingMod) {
     notFound();
   }
 
-  return <ModDetailStandalone initialMod={mod} />;
+  return (
+    <ModDetailStandalone
+      initialMod={mod}
+      initialUpcomingMod={upcomingMod}
+    />
+  );
 }
 
 export default function ModDetailPage({

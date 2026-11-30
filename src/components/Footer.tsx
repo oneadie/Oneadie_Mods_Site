@@ -1,4 +1,5 @@
-import { Mail } from "lucide-react";
+import Link from "next/link";
+import { Heart, Mail } from "lucide-react";
 import { YouTubeIcon } from "@/components/icons/BrandIcons";
 import { SITE_CONFIG } from "@/lib/env";
 
@@ -16,6 +17,14 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-slate-300">
+          <Link
+            href="/support"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/30 bg-violet-500/10 px-3.5 py-2 text-xs font-medium text-violet-200 transition hover:border-violet-400/60 hover:bg-violet-500/20 hover:text-white"
+          >
+            <Heart className="h-3.5 w-3.5 text-[#A78BFA]" />
+            <span>Support Channel</span>
+          </Link>
+
           <a
             href={`mailto:${SITE_CONFIG.adsEmail}`}
             className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-3.5 py-2 text-xs font-medium text-cyan-200 transition hover:border-cyan-400/50 hover:bg-cyan-400/15 hover:text-white"

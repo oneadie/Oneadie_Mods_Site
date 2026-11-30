@@ -59,7 +59,11 @@ export function parseYouTubeEmbedUrl(
       };
     }
 
-    if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "youtube-nocookie.com"
+    ) {
       const parts = parsed.pathname.split("/").filter(Boolean);
       if (parts[0] === "shorts" && parts[1]) {
         return {
@@ -115,4 +119,65 @@ export function isSafeHttpUrl(url: string | null | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+export interface ReleaseCountdown {
+  remainingMs: number;
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  compact: string;
+  isReady: boolean;
+}
+
+export function getReleaseCountdown(
+  publishAtIso: string,
+  nowMs: number
+): ReleaseCountdown {
+  const targetMs = new Date(publishAtIso).getTime();
+  if (!Number.isFinite(targetMs) || targetMs <= nowMs) {
+    return {
+      remainingMs: 0,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      compact: "00m 00s",
+      isReady: true,
+    };
+  }
+
+  const remainingMs = targetMs - nowMs;
+  const totalSeconds = Math.floor(remainingMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const compact =
+    days > 0
+      ? `${days}d ${pad(hours)}h ${pad(minutes)}m`
+      : hours > 0
+        ? `${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`
+        : `${pad(minutes)}m ${pad(seconds)}s`;
+
+  return {
+    remainingMs,
+    days,
+    hours,
+    minutes,
+    seconds,
+    compact,
+    isReady: false,
+  };
+}
+
+export function toDatetimeLocalValue(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }

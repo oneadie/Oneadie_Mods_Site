@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Heart, Layers } from "lucide-react";
 import { YouTubeIcon } from "@/components/icons/BrandIcons";
 import { SITE_CONFIG } from "@/lib/env";
 
@@ -27,17 +28,33 @@ export function Navbar() {
         </Link>
 
         <nav
-          aria-label="Channel links"
-          className="flex items-center gap-2 sm:gap-3"
+          aria-label="Primary navigation"
+          className="flex items-center gap-1.5 sm:gap-2.5"
         >
+          <Link
+            href="/"
+            className="hidden h-10 items-center gap-1.5 rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 text-xs font-medium text-slate-300 transition hover:border-cyan-400/35 hover:text-white sm:inline-flex sm:text-sm"
+          >
+            <Layers className="h-3.5 w-3.5 text-[#00F0FF]" />
+            <span>Mods</span>
+          </Link>
+
+          <Link
+            href="/support"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-violet-500/35 bg-violet-500/12 px-3 text-xs font-semibold text-violet-200 transition hover:border-violet-400/65 hover:bg-violet-500/20 hover:text-white sm:px-3.5 sm:text-sm"
+          >
+            <Heart className="h-3.5 w-3.5 text-[#A78BFA]" />
+            <span>Support</span>
+          </Link>
+
           <a
             href={SITE_CONFIG.youtubeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 text-xs font-medium text-slate-200 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-white sm:text-sm"
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 text-xs font-medium text-slate-200 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-white sm:px-3.5 sm:text-sm"
           >
             <YouTubeIcon className="h-4 w-4 text-red-500" />
-            <span>YouTube</span>
+            <span className="hidden xs:inline sm:inline">YouTube</span>
           </a>
         </nav>
       </div>

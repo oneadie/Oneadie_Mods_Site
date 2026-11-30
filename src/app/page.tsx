@@ -4,7 +4,7 @@ import { CatalogExperience } from "@/components/CatalogExperience";
 import { getInitialSiteStats, getPublishedMods } from "@/lib/mods-data";
 
 export default async function HomePage() {
-  const [{ mods, isDemoMode }, stats] = await Promise.all([
+  const [{ mods, upcomingMods, isDemoMode }, stats] = await Promise.all([
     getPublishedMods(),
     getInitialSiteStats(),
   ]);
@@ -15,6 +15,7 @@ export default async function HomePage() {
       <main className="flex-1">
         <CatalogExperience
           initialMods={mods}
+          initialUpcomingMods={upcomingMods}
           initialStats={stats}
           isDemoMode={isDemoMode}
         />

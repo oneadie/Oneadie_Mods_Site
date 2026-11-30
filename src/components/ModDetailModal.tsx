@@ -2,11 +2,14 @@
 
 import { useEffect } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import { ModDetailContent } from "@/components/ModDetailContent";
-import type { ModItem } from "@/types/mod";
+import {
+  ModDetailContent,
+  type ModDetailTarget,
+} from "@/components/ModDetailContent";
 
 interface ModDetailModalProps {
-  mod: ModItem | null;
+  target: ModDetailTarget | null;
+  nowMs: number | null;
   onClose: () => void;
   onDownloadIncremented: (
     modId: string,
@@ -16,12 +19,13 @@ interface ModDetailModalProps {
 }
 
 export function ModDetailModal({
-  mod,
+  target,
+  nowMs,
   onClose,
   onDownloadIncremented,
 }: ModDetailModalProps) {
   useEffect(() => {
-    if (!mod) return;
+    if (!target) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -35,11 +39,11 @@ export function ModDetailModal({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [mod, onClose]);
+  }, [target, onClose]);
 
   return (
     <AnimatePresence>
-      {mod ? (
+      {target ? (
         <m.div
           key="mod-modal-backdrop"
           initial={{ opacity: 0 }}
@@ -52,7 +56,7 @@ export function ModDetailModal({
           <m.div
             role="dialog"
             aria-modal="true"
-            aria-label={`${mod.title} details`}
+            aria-label={`${target.mod.title} details`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -61,7 +65,8 @@ export function ModDetailModal({
             className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-t-3xl border border-white/15 bg-gradient-to-b from-[#111626] to-[#090B13] shadow-[0_24px_80px_-16px_rgba(0,0,0,0.95)] sm:rounded-3xl"
           >
             <ModDetailContent
-              mod={mod}
+              target={target}
+              nowMs={nowMs}
               onClose={onClose}
               onDownloadIncremented={onDownloadIncremented}
             />

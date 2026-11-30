@@ -1,6 +1,6 @@
 -- ============================================================================
--- ONEADIE MODS — Supabase Database Schema, RLS, RPCs & Storage Setup
--- Run this entire script in the Supabase SQL Editor.
+-- ONEADIE MODS — Supabase Database Schema, RLS, RPCs, Scheduling & Storage
+-- Safe to run on both fresh databases and existing installations (idempotent).
 -- ============================================================================
 
 -- 1. Extensions
@@ -24,12 +24,21 @@ create table if not exists public.mods (
   file_size text,
   downloads bigint not null default 0 check (downloads >= 0),
   is_published boolean not null default false,
+  publish_at timestamptz,
+  show_teaser boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+-- Idempotent column upgrades for existing databases
+alter table public.mods add column if not exists publish_at timestamptz;
+alter table public.mods add column if not exists show_teaser boolean not null default true;
+
 create index if not exists mods_published_created_idx
   on public.mods (is_published, created_at desc);
+
+create index if not exists mods_scheduled_idx
+  on public.mods (is_published, publish_at);
 
 create index if not exists mods_slug_idx
   on public.mods (slug);
@@ -66,16 +75,42 @@ insert into public.site_stats (id, total_visitors, total_downloads)
 values (1, 0, 0)
 on conflict (id) do nothing;
 
+-- 4. Channel Support Settings Table (Singleton row id = 1)
+create table if not exists public.support_settings (
+  id integer primary key default 1 check (id = 1),
+  headline text not null default 'Support the ONEADIE Channel',
+  subtitle text not null default 'Every contribution directly funds custom Java mod development, server testing, and faster YouTube Shorts drops.',
+  primary_tip_label text not null default 'Support via Card / Tip',
+  primary_tip_url text,
+  youtube_membership_url text,
+  boosty_url text,
+  usdt_trc20 text,
+  ton_address text,
+  btc_address text,
+  eth_address text,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.support_settings (id)
+values (1)
+on conflict (id) do nothing;
+
+drop trigger if exists trg_support_settings_updated_at on public.support_settings;
+create trigger trg_support_settings_updated_at
+  before update on public.support_settings
+  for each row
+  execute function public.set_updated_at();
+
 -- ============================================================================
--- 4. Row Level Security (RLS)
+-- 5. Row Level Security (RLS) & Explicit Privileges
 -- IMPORTANT: In Supabase Dashboard -> Authentication -> Sign In / Providers,
 -- DISABLE "Enable Sign Ups" and manually create your single admin user!
 -- ============================================================================
 
 alter table public.mods enable row level security;
 alter table public.site_stats enable row level security;
+alter table public.support_settings enable row level security;
 
--- Explicit table privileges (prevents "permission denied for table mods" on strict DBs)
 grant usage on schema public to anon, authenticated;
 
 grant select on public.mods to anon, authenticated;
@@ -85,22 +120,25 @@ revoke insert, update, delete on public.mods from anon;
 grant select on public.site_stats to anon, authenticated;
 revoke insert, update, delete on public.site_stats from anon, authenticated;
 
--- Clean up existing policies if re-running script
+grant select on public.support_settings to anon, authenticated;
+grant insert, update on public.support_settings to authenticated;
+revoke insert, update, delete on public.support_settings from anon;
+
+-- mods policies
 drop policy if exists "Public can view published mods, admin sees all" on public.mods;
 drop policy if exists "Authenticated admin can insert mods" on public.mods;
 drop policy if exists "Authenticated admin can update mods" on public.mods;
 drop policy if exists "Authenticated admin can delete mods" on public.mods;
 
--- mods: public can SELECT published mods; authenticated admin can SELECT all (including drafts)
 create policy "Public can view published mods, admin sees all"
   on public.mods
   for select
   using (
     is_published = true
+    or (publish_at is not null and publish_at <= now())
     or (select auth.role()) = 'authenticated'
   );
 
--- mods: strictly authenticated admin for INSERT, UPDATE, DELETE
 create policy "Authenticated admin can insert mods"
   on public.mods
   for insert
@@ -117,7 +155,7 @@ create policy "Authenticated admin can delete mods"
   for delete
   using ((select auth.role()) = 'authenticated');
 
--- site_stats: SELECT allowed for everyone, NO direct INSERT/UPDATE/DELETE
+-- site_stats policy
 drop policy if exists "Anyone can read site stats" on public.site_stats;
 
 create policy "Anyone can read site stats"
@@ -125,8 +163,29 @@ create policy "Anyone can read site stats"
   for select
   using (true);
 
+-- support_settings policies
+drop policy if exists "Anyone can read support settings" on public.support_settings;
+drop policy if exists "Authenticated admin can update support settings" on public.support_settings;
+drop policy if exists "Authenticated admin can insert support settings" on public.support_settings;
+
+create policy "Anyone can read support settings"
+  on public.support_settings
+  for select
+  using (true);
+
+create policy "Authenticated admin can insert support settings"
+  on public.support_settings
+  for insert
+  with check ((select auth.role()) = 'authenticated');
+
+create policy "Authenticated admin can update support settings"
+  on public.support_settings
+  for update
+  using ((select auth.role()) = 'authenticated')
+  with check ((select auth.role()) = 'authenticated');
+
 -- ============================================================================
--- 5. Secure SECURITY DEFINER RPC Functions for Counters
+-- 6. Secure SECURITY DEFINER RPC Functions
 -- ============================================================================
 
 create or replace function public.increment_visitor()
@@ -159,9 +218,13 @@ declare
   v_total_downloads bigint;
 begin
   update public.mods
-  set downloads = mods.downloads + 1
+  set downloads = mods.downloads + 1,
+      is_published = true
   where id = mod_id
-    and is_published = true
+    and (
+      is_published = true
+      or (publish_at is not null and publish_at <= now())
+    )
   returning mods.downloads into v_mod_downloads;
 
   if not found then
@@ -178,14 +241,81 @@ begin
 end;
 $$;
 
+-- Automatically flips scheduled drafts to published once publish_at <= now()
+create or replace function public.sync_scheduled_mods()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_updated integer;
+begin
+  update public.mods
+  set is_published = true
+  where is_published = false
+    and publish_at is not null
+    and publish_at <= now();
+
+  get diagnostics v_updated = row_count;
+  return coalesce(v_updated, 0);
+end;
+$$;
+
+-- Returns ONLY public Coming Soon teaser metadata (hides download_url, no_ads_url, sha256)
+create or replace function public.get_upcoming_mods()
+returns table (
+  id uuid,
+  slug text,
+  title text,
+  short_description text,
+  mc_version text,
+  tags text[],
+  preview_url text,
+  hover_preview_url text,
+  youtube_url text,
+  publish_at timestamptz,
+  created_at timestamptz
+)
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select
+    m.id,
+    m.slug,
+    m.title,
+    m.short_description,
+    m.mc_version,
+    m.tags,
+    m.preview_url,
+    m.hover_preview_url,
+    m.youtube_url,
+    m.publish_at,
+    m.created_at
+  from public.mods m
+  where m.is_published = false
+    and m.show_teaser = true
+    and m.publish_at is not null
+    and m.publish_at > now()
+  order by m.publish_at asc;
+$$;
+
 revoke all on function public.increment_visitor() from public;
 grant execute on function public.increment_visitor() to anon, authenticated;
 
 revoke all on function public.increment_download(uuid) from public;
 grant execute on function public.increment_download(uuid) to anon, authenticated;
 
+revoke all on function public.sync_scheduled_mods() from public;
+grant execute on function public.sync_scheduled_mods() to anon, authenticated;
+
+revoke all on function public.get_upcoming_mods() from public;
+grant execute on function public.get_upcoming_mods() to anon, authenticated;
+
 -- ============================================================================
--- 6. Supabase Storage Bucket & Policies (Cover Images, GIFs, Direct .jar Files)
+-- 7. Supabase Storage Bucket & Policies (Cover Images, GIFs, Direct .jar Files)
 -- ============================================================================
 
 insert into storage.buckets (id, name, public, file_size_limit)

@@ -18,15 +18,23 @@ import {
 } from "lucide-react";
 import { YouTubeIcon } from "@/components/icons/BrandIcons";
 import { LiveStatsBar } from "@/components/LiveStatsBar";
-import { ModCard } from "@/components/ModCard";
+import { ModCard, type CatalogCardEntry } from "@/components/ModCard";
+import type { ModDetailTarget } from "@/components/ModDetailContent";
 import { ModDetailModal } from "@/components/ModDetailModal";
 import { TrustBar } from "@/components/TrustBar";
 import { SITE_CONFIG } from "@/lib/env";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
-import { MOD_TAGS, type ModFilterTag, type ModItem, type SiteStats } from "@/types/mod";
+import {
+  MOD_TAGS,
+  type ModFilterTag,
+  type ModItem,
+  type SiteStats,
+  type UpcomingModTeaser,
+} from "@/types/mod";
 
 interface CatalogExperienceProps {
   initialMods: ModItem[];
+  initialUpcomingMods: UpcomingModTeaser[];
   initialStats: SiteStats;
   isDemoMode: boolean;
 }
@@ -52,15 +60,20 @@ function getServerModQuerySnapshot(): string | null {
 
 export function CatalogExperience({
   initialMods,
+  initialUpcomingMods,
   initialStats,
   isDemoMode,
 }: CatalogExperienceProps) {
   const [mods, setMods] = useState<ModItem[]>(initialMods);
+  const [upcomingMods, setUpcomingMods] =
+    useState<UpcomingModTeaser[]>(initialUpcomingMods);
   const [stats, setStats] = useState<SiteStats>(initialStats);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTag, setSelectedTag] = useState<ModFilterTag>("All");
   const [selectedVersion, setSelectedVersion] = useState<string>("All Versions");
   const [versionMenuOpen, setVersionMenuOpen] = useState<boolean>(false);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
   const activeModSlug = useSyncExternalStore(
     subscribeToModQuery,
     getModQuerySnapshot,
@@ -68,6 +81,50 @@ export function CatalogExperience({
   );
   const searchInputRef = useRef<HTMLInputElement>(null);
   const versionMenuRef = useRef<HTMLDivElement>(null);
+  const releasingRef = useRef<boolean>(false);
+
+  // Live 1-second clock while upcoming scheduled mods are shown
+  useEffect(() => {
+    if (upcomingMods.length === 0) return;
+
+    const initTimer = window.setTimeout(() => setNowMs(Date.now()), 0);
+    const interval = window.setInterval(() => setNowMs(Date.now()), 1000);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(interval);
+    };
+  }, [upcomingMods.length]);
+
+  // Automatically unlock scheduled mods when their publish_at time arrives
+  useEffect(() => {
+    if (upcomingMods.length === 0 || nowMs === null) return;
+    const hasDueMod = upcomingMods.some(
+      (item) => new Date(item.publish_at).getTime() <= nowMs
+    );
+    if (!hasDueMod || releasingRef.current) return;
+
+    releasingRef.current = true;
+    void fetch("/api/mods/release", { method: "POST" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            mods?: ModItem[];
+            upcomingMods?: UpcomingModTeaser[];
+          } | null
+        ) => {
+          if (!data) return;
+          if (Array.isArray(data.mods)) setMods(data.mods);
+          if (Array.isArray(data.upcomingMods)) {
+            setUpcomingMods(data.upcomingMods);
+          }
+        }
+      )
+      .finally(() => {
+        releasingRef.current = false;
+      });
+  }, [upcomingMods, nowMs]);
 
   useEffect(() => {
     if (!versionMenuOpen) return;
@@ -134,18 +191,30 @@ export function CatalogExperience({
     };
   }, []);
 
+  const allEntries: CatalogCardEntry[] = useMemo(() => {
+    const upcomingEntries: CatalogCardEntry[] = upcomingMods.map((mod) => ({
+      kind: "upcoming",
+      mod,
+    }));
+    const publishedEntries: CatalogCardEntry[] = mods.map((mod) => ({
+      kind: "published",
+      mod,
+    }));
+    return [...upcomingEntries, ...publishedEntries];
+  }, [upcomingMods, mods]);
+
   const versionOptions = useMemo(() => {
     const set = new Set<string>();
-    for (const mod of mods) {
-      if (mod.mc_version) set.add(mod.mc_version);
+    for (const entry of allEntries) {
+      if (entry.mod.mc_version) set.add(entry.mod.mc_version);
     }
     return ["All Versions", ...Array.from(set)];
-  }, [mods]);
+  }, [allEntries]);
 
-  const filteredMods = useMemo(() => {
+  const filteredEntries = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return mods.filter((mod) => {
+    return allEntries.filter(({ mod }) => {
       if (
         selectedTag !== "All" &&
         !mod.tags.some((t) => t.toLowerCase() === selectedTag.toLowerCase())
@@ -169,16 +238,20 @@ export function CatalogExperience({
         mod.tags.some((t) => t.toLowerCase().includes(query))
       );
     });
-  }, [mods, searchQuery, selectedTag, selectedVersion]);
+  }, [allEntries, searchQuery, selectedTag, selectedVersion]);
 
-  const activeMod = useMemo(
-    () => mods.find((m) => m.slug === activeModSlug) ?? null,
-    [mods, activeModSlug]
-  );
+  const activeTarget: ModDetailTarget | null = useMemo(() => {
+    if (!activeModSlug) return null;
+    const published = mods.find((m) => m.slug === activeModSlug);
+    if (published) return { kind: "published", mod: published };
+    const upcoming = upcomingMods.find((m) => m.slug === activeModSlug);
+    if (upcoming) return { kind: "upcoming", mod: upcoming };
+    return null;
+  }, [mods, upcomingMods, activeModSlug]);
 
-  const openModModal = useCallback((mod: ModItem) => {
+  const openModModal = useCallback((entry: CatalogCardEntry) => {
     const url = new URL(window.location.href);
-    url.searchParams.set("mod", mod.slug);
+    url.searchParams.set("mod", entry.mod.slug);
     window.history.pushState(null, "", url.toString());
     window.dispatchEvent(new Event(URL_SYNC_EVENT));
   }, []);
@@ -228,7 +301,6 @@ export function CatalogExperience({
     <>
       {/* Hero Section */}
       <section className="relative overflow-hidden pb-12 pt-10 sm:pb-16 sm:pt-16">
-        {/* Background Glow & Grid */}
         <div className="cyber-grid-bg pointer-events-none absolute inset-0" />
         <div
           aria-hidden="true"
@@ -238,7 +310,7 @@ export function CatalogExperience({
         <div className="relative mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-cyan-400/[0.07] px-3.5 py-1 text-xs font-medium text-cyan-200 backdrop-blur-md">
             <Sparkles className="h-3.5 w-3.5 text-[#00F0FF]" />
-            <span>YouTube Shorts & Video Mod Archive</span>
+            <span>YouTube Shorts &amp; Video Mod Archive</span>
           </div>
 
           <h1 className="mt-5 font-display text-4xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl">
@@ -291,7 +363,6 @@ export function CatalogExperience({
         aria-label="Mods catalog"
         className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8"
       >
-        {/* Instant Search & Filter Toolbar */}
         <div className="glass-panel rounded-2xl p-3.5 sm:p-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             {/* Search Input */}
@@ -404,8 +475,8 @@ export function CatalogExperience({
 
             <div className="flex items-center gap-3 text-xs text-slate-400">
               <span className="font-mono tabular-nums">
-                {filteredMods.length}{" "}
-                {filteredMods.length === 1 ? "mod" : "mods"}
+                {filteredEntries.length}{" "}
+                {filteredEntries.length === 1 ? "mod" : "mods"}
               </span>
               {hasActiveFilters ? (
                 <button
@@ -425,13 +496,14 @@ export function CatalogExperience({
         </div>
 
         {/* Mod Grid */}
-        {filteredMods.length > 0 ? (
+        {filteredEntries.length > 0 ? (
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredMods.map((mod, index) => (
+            {filteredEntries.map((entry, index) => (
               <ModCard
-                key={mod.id}
-                mod={mod}
+                key={entry.mod.id}
+                entry={entry}
                 index={index}
+                nowMs={nowMs}
                 onSelect={openModModal}
               />
             ))}
@@ -463,7 +535,8 @@ export function CatalogExperience({
 
       {/* Mod Modal */}
       <ModDetailModal
-        mod={activeMod}
+        target={activeTarget}
+        nowMs={nowMs}
         onClose={closeModModal}
         onDownloadIncremented={handleDownloadIncremented}
       />

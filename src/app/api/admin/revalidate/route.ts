@@ -30,7 +30,9 @@ export async function POST() {
 
   revalidateTag("mods", "max");
   revalidateTag("site-stats", "max");
+  revalidateTag("support-settings", "max");
   revalidatePath("/");
+  revalidatePath("/support");
   revalidatePath("/mods/[slug]", "page");
   revalidatePath("/sitemap.xml");
 

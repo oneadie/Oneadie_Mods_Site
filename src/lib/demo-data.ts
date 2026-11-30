@@ -1,8 +1,22 @@
-import type { ModItem, SiteStats } from "@/types/mod";
+import type { ModItem, SiteStats, SupportSettings } from "@/types/mod";
 
 export const DEMO_SITE_STATS: SiteStats = {
   total_visitors: 84320,
   total_downloads: 121815,
+};
+
+export const DEFAULT_SUPPORT_SETTINGS: SupportSettings = {
+  headline: "Support the ONEADIE Channel",
+  subtitle:
+    "Every tip directly funds custom Fabric mod development, test servers, and faster YouTube Shorts releases.",
+  primary_tip_label: "Support via Card / Tip",
+  primary_tip_url: null,
+  youtube_membership_url: null,
+  boosty_url: null,
+  usdt_trc20: null,
+  ton_address: null,
+  btc_address: null,
+  eth_address: null,
 };
 
 export const DEMO_MODS: ModItem[] = [
@@ -24,6 +38,8 @@ export const DEMO_MODS: ModItem[] = [
     file_size: "1.8 MB",
     downloads: 42810,
     is_published: true,
+    publish_at: null,
+    show_teaser: true,
     created_at: "2026-11-18T12:00:00.000Z",
     updated_at: "2026-11-18T12:00:00.000Z",
   },
@@ -45,6 +61,8 @@ export const DEMO_MODS: ModItem[] = [
     file_size: "3.4 MB",
     downloads: 31450,
     is_published: true,
+    publish_at: null,
+    show_teaser: true,
     created_at: "2026-11-12T12:00:00.000Z",
     updated_at: "2026-11-12T12:00:00.000Z",
   },
@@ -66,6 +84,8 @@ export const DEMO_MODS: ModItem[] = [
     file_size: "920 KB",
     downloads: 19640,
     is_published: true,
+    publish_at: null,
+    show_teaser: true,
     created_at: "2026-11-06T12:00:00.000Z",
     updated_at: "2026-11-06T12:00:00.000Z",
   },
@@ -87,6 +107,8 @@ export const DEMO_MODS: ModItem[] = [
     file_size: "640 KB",
     downloads: 27915,
     is_published: true,
+    publish_at: null,
+    show_teaser: true,
     created_at: "2026-11-01T12:00:00.000Z",
     updated_at: "2026-11-01T12:00:00.000Z",
   },

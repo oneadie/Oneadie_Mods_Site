@@ -5,22 +5,34 @@ import Image from "next/image";
 import { m } from "framer-motion";
 import {
   ArrowUpRight,
+  Clock,
   Download,
   Play,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { formatCompactNumber, isAnimatedOrVectorUrl } from "@/lib/utils";
-import type { ModItem } from "@/types/mod";
+import {
+  formatCompactNumber,
+  getReleaseCountdown,
+  isAnimatedOrVectorUrl,
+} from "@/lib/utils";
+import type { ModItem, UpcomingModTeaser } from "@/types/mod";
+
+export type CatalogCardEntry =
+  | { kind: "published"; mod: ModItem }
+  | { kind: "upcoming"; mod: UpcomingModTeaser };
 
 interface ModCardProps {
-  mod: ModItem;
+  entry: CatalogCardEntry;
   index: number;
-  onSelect: (mod: ModItem) => void;
+  nowMs: number | null;
+  onSelect: (entry: CatalogCardEntry) => void;
 }
 
-export function ModCard({ mod, index, onSelect }: ModCardProps) {
+export function ModCard({ entry, index, nowMs, onSelect }: ModCardProps) {
   const [hovered, setHovered] = useState(false);
+  const { mod, kind } = entry;
+  const isUpcoming = kind === "upcoming";
 
   const hasHoverPreview = Boolean(mod.hover_preview_url);
   const previewUnoptimized = isAnimatedOrVectorUrl(mod.preview_url);
@@ -28,18 +40,25 @@ export function ModCard({ mod, index, onSelect }: ModCardProps) {
     ? isAnimatedOrVectorUrl(mod.hover_preview_url)
     : false;
 
+  const countdown =
+    isUpcoming && nowMs !== null
+      ? getReleaseCountdown(mod.publish_at, nowMs)
+      : null;
+
   return (
     <m.article
       whileHover={{ y: -3 }}
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="glass-card group relative flex flex-col overflow-hidden rounded-2xl"
+      className={`glass-card group relative flex flex-col overflow-hidden rounded-2xl ${
+        isUpcoming ? "border-violet-400/25" : ""
+      }`}
     >
       {/* Interactive Preview & Info Trigger */}
       <button
         type="button"
-        onClick={() => onSelect(mod)}
+        onClick={() => onSelect(entry)}
         className="flex flex-1 flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00F0FF]"
       >
         {/* Preview Media */}
@@ -54,7 +73,7 @@ export function ModCard({ mod, index, onSelect }: ModCardProps) {
             unoptimized={previewUnoptimized}
             className={`object-cover transition-transform duration-500 ease-out group-hover:scale-105 ${
               hovered && hasHoverPreview ? "opacity-0" : "opacity-100"
-            }`}
+            } ${isUpcoming ? "brightness-90 saturate-90" : ""}`}
           />
 
           {/* Lazy-mounted animated GIF/WebP on hover */}
@@ -71,11 +90,17 @@ export function ModCard({ mod, index, onSelect }: ModCardProps) {
 
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07080D] via-transparent to-black/25 opacity-90" />
 
-          {/* Top-left MC Version badge */}
-          <div className="absolute top-3 left-3 flex items-center gap-1.5">
+          {/* Top-left MC Version / Upcoming Badge */}
+          <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center rounded-lg border border-cyan-400/30 bg-[#07080D]/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#00F0FF] backdrop-blur-md">
               {mod.mc_version}
             </span>
+            {isUpcoming ? (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-violet-400/45 bg-violet-500/25 px-2.5 py-1 font-mono text-[11px] font-semibold text-violet-100 backdrop-blur-md">
+                <Clock className="h-3 w-3 text-[#A78BFA]" />
+                <span>Coming Soon</span>
+              </span>
+            ) : null}
           </div>
 
           {/* Top-right Video / Hover indicator */}
@@ -124,32 +149,51 @@ export function ModCard({ mod, index, onSelect }: ModCardProps) {
         </div>
       </button>
 
-      {/* Card Footer (Separate from button so VirusTotal link is valid HTML) */}
-      <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.015] px-4 py-3 sm:px-5">
-        <div className="flex items-center gap-1.5 font-mono text-xs text-slate-300 tabular-nums">
-          <Download className="h-3.5 w-3.5 text-[#00F0FF]" />
-          <span>{formatCompactNumber(mod.downloads)}</span>
-          <span className="text-slate-500">downloads</span>
-        </div>
+      {/* Card Footer */}
+      {isUpcoming ? (
+        <div className="flex items-center justify-between border-t border-violet-400/15 bg-violet-500/[0.06] px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-1.5 font-mono text-xs text-violet-200 tabular-nums">
+            <Clock className="h-3.5 w-3.5 text-[#A78BFA]" />
+            <span>
+              {countdown
+                ? countdown.isReady
+                  ? "Unlocking..."
+                  : `Drops in ${countdown.compact}`
+                : "Scheduled Release"}
+            </span>
+          </div>
 
-        {mod.virustotal_url ? (
-          <a
-            href={mod.virustotal_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition hover:border-emerald-400/60 hover:bg-emerald-500/20 hover:text-emerald-200"
-            title="View VirusTotal Scan Report"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>VirusTotal Clean</span>
-          </a>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1 text-[11px] font-medium text-emerald-400/80">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Verified</span>
+          <span className="rounded-full border border-violet-400/30 bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-violet-200">
+            Preview
           </span>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.015] px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-1.5 font-mono text-xs text-slate-300 tabular-nums">
+            <Download className="h-3.5 w-3.5 text-[#00F0FF]" />
+            <span>{formatCompactNumber(entry.mod.downloads)}</span>
+            <span className="text-slate-500">downloads</span>
+          </div>
+
+          {entry.mod.virustotal_url ? (
+            <a
+              href={entry.mod.virustotal_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 transition hover:border-emerald-400/60 hover:bg-emerald-500/20 hover:text-emerald-200"
+              title="View VirusTotal Scan Report"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>VirusTotal Clean</span>
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-1 text-[11px] font-medium text-emerald-400/80">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Verified</span>
+            </span>
+          )}
+        </div>
+      )}
     </m.article>
   );
 }

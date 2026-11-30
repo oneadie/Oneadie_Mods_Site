@@ -1,26 +1,89 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { ModDetailContent } from "@/components/ModDetailContent";
-import type { ModItem } from "@/types/mod";
+import {
+  ModDetailContent,
+  type ModDetailTarget,
+} from "@/components/ModDetailContent";
+import type { ModItem, UpcomingModTeaser } from "@/types/mod";
 
-export function ModDetailStandalone({ initialMod }: { initialMod: ModItem }) {
-  const [mod, setMod] = useState<ModItem>(initialMod);
+interface ModDetailStandaloneProps {
+  initialMod: ModItem | null;
+  initialUpcomingMod: UpcomingModTeaser | null;
+}
+
+export function ModDetailStandalone({
+  initialMod,
+  initialUpcomingMod,
+}: ModDetailStandaloneProps) {
+  const [mod, setMod] = useState<ModItem | null>(initialMod);
+  const [upcomingMod, setUpcomingMod] = useState<UpcomingModTeaser | null>(
+    initialUpcomingMod
+  );
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const releasingRef = useRef(false);
+
+  useEffect(() => {
+    if (!upcomingMod) return;
+
+    const initTimer = window.setTimeout(() => setNowMs(Date.now()), 0);
+    const interval = window.setInterval(() => setNowMs(Date.now()), 1000);
+
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(interval);
+    };
+  }, [upcomingMod]);
+
+  // Auto-unlock the exact second `publish_at` is reached
+  useEffect(() => {
+    if (!upcomingMod || nowMs === null) return;
+    if (nowMs < new Date(upcomingMod.publish_at).getTime()) return;
+    if (releasingRef.current) return;
+
+    releasingRef.current = true;
+
+    void fetch("/api/mods/release", { method: "POST" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { mods?: ModItem[] } | null) => {
+        if (!data?.mods) return;
+        const unlocked = data.mods.find((m) => m.slug === upcomingMod.slug);
+        if (unlocked) {
+          setMod(unlocked);
+          setUpcomingMod(null);
+        }
+      })
+      .finally(() => {
+        releasingRef.current = false;
+      });
+  }, [upcomingMod, nowMs]);
 
   const handleDownloadIncremented = useCallback(
     (_modId: string, newModDownloads?: number) => {
-      setMod((prev) => ({
-        ...prev,
-        downloads:
-          typeof newModDownloads === "number"
-            ? newModDownloads
-            : prev.downloads + 1,
-      }));
+      setMod((prev) =>
+        prev
+          ? {
+              ...prev,
+              downloads:
+                typeof newModDownloads === "number"
+                  ? newModDownloads
+                  : prev.downloads + 1,
+            }
+          : null
+      );
     },
     []
   );
+
+  const target: ModDetailTarget | null = mod
+    ? { kind: "published", mod }
+    : upcomingMod
+      ? { kind: "upcoming", mod: upcomingMod }
+      : null;
+
+  if (!target) return null;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -36,7 +99,8 @@ export function ModDetailStandalone({ initialMod }: { initialMod: ModItem }) {
 
       <div className="glass-panel overflow-hidden rounded-3xl">
         <ModDetailContent
-          mod={mod}
+          target={target}
+          nowMs={nowMs}
           onDownloadIncremented={handleDownloadIncremented}
         />
       </div>
